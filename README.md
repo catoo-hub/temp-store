@@ -6,6 +6,25 @@ A sportswear store built with ASP.NET Core Blazor. The homepage combines product
 
 ![Homepage](docs/home.png)
 
+## Walkthrough and engineering focus
+
+The image above is the existing homepage capture included in this repository. For an interactive review, use the local setup below; a public deployment is not required.
+
+1. Browse the catalog, change filters, and open a product to select a size.
+2. Add it to the cart and reload to inspect browser persistence.
+3. Use a disposable local customer account to inspect checkout and order history. Payment is simulated; do not enter card details.
+
+| Area | Source | What to examine |
+| --- | --- | --- |
+| Visual interface | [Homepage](src/TempStore/Components/Pages/Home.razor), [UI components](src/TempStore/Components/UI), [styles](src/TempStore/Styles) | Composition, shared controls, and responsive presentation. |
+| Client state | [Cart service](src/TempStore/Services/CartService.cs), [catalog service](src/TempStore/Services/CatalogService.cs) | Persistence, retry behavior, and the small-catalog snapshot tradeoff. |
+| Order integrity | [Order endpoints](src/TempStore/Data/OrderEndpoints.cs), [order database](src/TempStore/Data/OrderDatabase.cs) | Server-side prices, order snapshots, duplicate submissions, and customer access. |
+| Verification | [Repository checks](tests/TempStore.Checks/Program.cs) | Local database test coverage; test commands and isolation requirements are below. |
+
+## Contribution and attribution
+
+Nikita Vakhrushev's stated contribution covers product requirements, interface design, architecture, implementation review, and security/operations decisions, using AI-assisted development. This describes his engineering responsibility without claiming every source line as independently written. Product photos, fonts, and UI dependencies retain their respective attribution; image sources and font licenses are linked below.
+
 ## Stack and architecture
 
 - C# / .NET 10, Blazor Interactive Server, and Razor components.
