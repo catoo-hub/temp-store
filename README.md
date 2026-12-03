@@ -1,21 +1,33 @@
-# ТЕМП
+# TEMP — sportswear storefront
 
-Сайт магазина спортивной одежды на ASP.NET Core Blazor. Основная работа сосредоточена на главной странице: композиция из товаров вместо слайдера, закреплённая навигация, подборки одежды и большой фотофуттер с появлением при прокрутке.
+[English](README.md) · [Русский](README-RU.md)
 
-![Главная страница](docs/home.png)
+A sportswear store built with ASP.NET Core Blazor. The homepage combines product compositions, sticky navigation, curated collections, and a photo footer revealed on scroll.
 
-## Стек
+![Homepage](docs/home.png)
 
-- C# и .NET 10, Blazor Interactive Server.
-- HeroUI Styles и Tailwind CSS 4, интерактивные компоненты на Razor.
-- Локальные шрифты Unbounded и Inter с кириллицей.
-- PostgreSQL через Npgsql, один GET `/api/catalog` для витрины.
+## Stack and architecture
 
-## Запуск
+- C# / .NET 10, Blazor Interactive Server, and Razor components.
+- HeroUI Styles and Tailwind CSS 4; local Unbounded and Inter fonts.
+- PostgreSQL through Npgsql. `/api/catalog` provides the storefront snapshot.
+- `Components/`: pages and UI; `Services/`: catalog, cart, and notifications; `Data/`: PostgreSQL access and seed SQL; `wwwroot/`: static assets and compiled CSS.
 
-Установите .NET SDK 10 и Docker с Compose. Для пересборки стилей также нужны Node.js и pnpm.
+## Features and project status
 
-Локальная база запускается отдельным контейнером PostgreSQL 17. Команды для PowerShell:
+The source implements a responsive catalog, product pages, brands, reviews, search, sorting, filters, and a cart persisted in `localStorage`. Customer registration, sign-in, and profile editing use `/api/account`; the account page is `/account`. Passwords are stored as hashes.
+
+Authenticated customers can submit orders. The server validates products and sizes, calculates totals from current prices, and saves an order snapshot. A repeated submission does not create another order. Each customer can view only their own order history. Delivery is free in the current implementation.
+
+**Payment is simulated:** the test payment action marks an order paid without charging a card. No real payment provider is integrated. The feedback form is also not connected. Initial products and reviews are demo data.
+
+`/admin` supports catalog editing and order status changes. Images are selected from existing files in `wwwroot/images/products`; uploading new images through the UI is not implemented. Deleting a product also deletes its reviews while preserving previously placed order items.
+
+Paid orders follow New → Processing → Shipped → Completed. An order can be cancelled before shipment; a simulated payment does not require a money refund.
+
+## Installation
+
+Install the **.NET 10 SDK** and **Docker Compose**. Node.js and pnpm are only needed when rebuilding styles. From a cloned repository, run in PowerShell:
 
 ```powershell
 docker compose up -d --wait
@@ -26,25 +38,30 @@ dotnet restore TempStore.slnx
 dotnet run --project src/TempStore
 ```
 
-Сайт откроется по адресу http://localhost:5186. Готовый CSS включён в репозиторий: если стили не меняются, команды `pnpm` можно пропустить. `compose.yaml` публикует БД только на `127.0.0.1:5438` и хранит данные в томе `postgres_data`. Логин и пароль из этого файла предназначены только для локальной разработки.
+Open http://localhost:5186. Compiled CSS is committed, so the two pnpm commands can be skipped if styles are unchanged. Compose runs PostgreSQL 17 on `127.0.0.1:5438` and persists it in `postgres_data`. Its credentials are for local development only.
 
-Приложение требует `DATABASE_URL`; без неё запуск завершается понятной ошибкой. Поддерживаются адреса `postgres://` и `postgresql://`, а также обычная строка подключения Npgsql. В адресе можно указать `sslmode=disable`, `allow`, `prefer`, `require`, `verify-ca` или `verify-full`; дополнительные параметры задавайте через формат Npgsql. Спецсимволы в логине, пароле и имени БД нужно URL-кодировать.
+The database itself must exist before startup. The application creates its schema and seeds 8 products, 2 brands, and 3 reviews once, from `src/TempStore/Data/catalog.sql`. Restarts preserve changes and do not restore deleted products. Prices are stored as integer kopecks, and deleted product IDs are not reused.
 
-Локальную настройку можно сохранить вне репозитория вместо переменной окружения:
+## Configuration
+
+| Setting | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Required PostgreSQL URL or Npgsql connection string. Missing configuration stops startup. |
+| `Admin__Password` | Enables administrator login. When unset, administrator access is closed. Restart after changing it. |
+| `TEST_DATABASE_URL` | Local-only database used by the repository's checks. |
+
+`postgres://` and `postgresql://` URLs support `sslmode=disable`, `allow`, `prefer`, `require`, `verify-ca`, and `verify-full`. URL-encode special characters in credentials and the database name. Use an Npgsql connection string for additional parameters.
+
+Development settings can be stored outside the repository:
 
 ```powershell
 dotnet user-secrets set "DATABASE_URL" "postgresql://tempstore:tempstore_dev@127.0.0.1:5438/tempstore?sslmode=disable" --project src/TempStore
+dotnet user-secrets set "Admin:Password" "your-local-admin-password" --project src/TempStore
 ```
 
-При работе со стилями:
+Choose your own administrator password. Admin sessions use protected cookies, last up to 8 hours or a process restart, and use rate-limited login and antiforgery protection for mutations. Production hosting requires HTTPS.
 
-```sh
-pnpm run watch:css
-```
-
-После изменения стилей пересоберите приложение, чтобы обновились отпечатки статических ресурсов.
-
-## Проверки
+## Checks and formatting
 
 ```powershell
 $env:TEST_DATABASE_URL = "postgresql://tempstore:tempstore_dev@127.0.0.1:5438/tempstore?sslmode=disable"
@@ -52,66 +69,26 @@ dotnet build TempStore.slnx
 dotnet run --project tests/TempStore.Checks
 ```
 
-Проверки требуют `TEST_DATABASE_URL` с локальным адресом (`localhost`, `127.0.0.1` или `::1`). Они создают три временные схемы с уникальными именами, работают только в них и удаляют их после завершения. Учётной записи нужны права на создание схемы. Проверки не запускаются в рабочей схеме приложения.
-
-## Форматирование
+Checks only accept a local database host (`localhost`, `127.0.0.1`, or `::1`). They create three uniquely named temporary schemas and remove them afterwards; the account needs permission to create schemas. They do not use the application's schema.
 
 ```sh
+pnpm run watch:css
 pnpm run format
 pnpm run format:check
 dotnet format whitespace TempStore.slnx
 dotnet format whitespace TempStore.slnx --verify-no-changes
 ```
 
-Prettier форматирует JavaScript, исходный CSS, JSON, YAML и Markdown. C# форматируется через `dotnet format`, Razor — встроенным форматтером C#/Razor в редакторе. Общие отступы заданы в `.editorconfig`: 4 пробела для C#/Razor, 2 для остальных файлов. Сгенерированный `wwwroot/app.css` и lock-файл не форматируются.
+Rebuild after changing CSS to refresh static asset fingerprints. Prettier handles JavaScript, source CSS, JSON, YAML, and Markdown; C# uses `dotnet format`, and Razor uses the editor formatter. Generated CSS and the lockfile are excluded from formatting.
 
-## Админка
+## Hosting and persistence
 
-Страница `/admin` позволяет добавлять, изменять и удалять товары, просматривать заказы и менять их статусы. Изображение выбирается из файлов `wwwroot/images/products`; загрузки новых файлов через сайт нет. При удалении товара удаляются и его отзывы, состав ранее оформленных заказов сохраняется.
+The repository includes a Dockerfile that builds CSS and publishes the .NET 10 app on port `10000`. The existing deployment instructions target [Relaxdev](https://relaxdev.ru/projects/temp-store): repository `catoo-hub/temp-store`, branch `main`, root context, Dockerfile build. Configure autodeploy in the hosting Git integration; creating its webhook requires repository administration rights. Deployment availability was not verified as part of this documentation update.
 
-Для входа задайте пароль в переменной окружения `Admin__Password` перед запуском приложения. На хостинге добавьте её в переменные проекта. Пароль в репозиторий не добавляется; без настройки вход закрыт. После изменения пароля перезапустите приложение.
+Set `DATABASE_URL` for the external PostgreSQL instance and `Admin__Password` in the hosting environment. Use the provider's SSL settings. Persist ASP.NET Core Data Protection keys to keep login sessions valid across deployments; otherwise users must sign in again.
 
-Для локальной разработки пароль также можно сохранить вне репозитория:
+The app only uses PostgreSQL. Old SQLite files are neither changed nor migrated automatically, and `Database__Path` is no longer used. Any existing SQLite data needs a separate migration.
 
-```sh
-dotnet user-secrets set "Admin:Password" "ваш-пароль" --project src/TempStore
-```
+`CatalogService` keeps the catalog snapshot until the page reloads. A failed fetch offers retry and preserves the cart. This is a small-catalog implementation without server pagination.
 
-Сессия администратора хранится в защищённой cookie и действует до 8 часов или перезапуска приложения. Пароль проверяется через хеш, запросы на изменение защищены antiforgery-токеном, число попыток входа ограничено. На сервере нужен HTTPS.
-
-## Хостинг и автообновление
-
-Проект размещён на [Relaxdev](https://relaxdev.ru/projects/temp-store). В корне репозитория есть `Dockerfile`: он собирает CSS и публикует приложение на .NET 10. В настройках проекта должны быть указаны репозиторий `catoo-hub/temp-store`, ветка `main`, корень репозитория и сборка через `Dockerfile`. Приложение слушает порт `10000`.
-
-Автодеплой настраивается в Git-интеграции Relaxdev. Для создания webhook подключённому аккаунту GitHub нужны права администратора репозитория; GitHub Actions для этого проекта не используется.
-
-В переменных проекта задайте `DATABASE_URL` внешней PostgreSQL и `Admin__Password`. Используйте выданные хостингом параметры SSL; локальные реквизиты из `compose.yaml` для сервера не подходят. Строку подключения не добавляйте в репозиторий. Данные каталога, аккаунтов и заказов хранятся в PostgreSQL и сохраняются при пересоздании контейнера приложения. Для постоянного входа между деплоями ключи ASP.NET Core Data Protection тоже должны храниться на постоянном томе; без этого пользователю потребуется войти снова.
-
-Приложение работает только с PostgreSQL. Старые файлы SQLite не изменяются и автоматически не переносятся; настройка `Database__Path` больше не используется. Если в SQLite есть нужные данные, их перенос выполняется отдельно.
-
-## Состояние проекта
-
-Главная страница адаптирована для компьютеров и телефонов. Каталог, карточки товаров, бренды и отзывы получают данные через API. Поиск, сортировка и фильтры работают в клиентской витрине; корзина сохраняется в localStorage.
-
-Схема таблиц PostgreSQL создаётся при первом запуске; саму БД нужно создать заранее или запустить через Compose. Начальные данные каталога (8 товаров, 2 бренда, 3 отзыва) находятся в `src/TempStore/Data/catalog.sql` и добавляются один раз. Повторный запуск сохраняет изменения и не восстанавливает удалённые товары. Цены хранятся целым числом копеек, ID удалённых товаров не используются повторно.
-
-Браузер запрашивает `/api/catalog`, а `CatalogService` хранит полученный снимок до перезагрузки страницы. При ошибке загрузки появляется кнопка повторной попытки; сохранённая корзина остаётся нетронутой. Для небольшого каталога это позволяет обойтись без отдельных контроллеров, репозиториев и серверной пагинации.
-
-Вход администратора и управление товарами работают через `/api/admin`. Регистрация, вход и редактирование имени и телефона покупателя — через `/api/account`; пользователи сохраняются в таблице `Users`, пароли — только в виде хешей. Личный кабинет находится на `/account`.
-
-Оформление заказа доступно после входа. Покупатель указывает получателя, телефон и адрес; доставка бесплатная. Сервер проверяет товары и размеры, рассчитывает сумму по текущим ценам и сохраняет состав заказа в `Orders` и `OrderItems`. Повторная отправка того же заказа не создаёт дубль. Корзина очищается после подтверждения сохранения сервером.
-
-В личном кабинете видны только свои заказы, их состав, сумма и статус. Кнопка тестовой оплаты переводит заказ в оплаченный без списания денег и ввода реквизитов карты. Реальная платёжная система не подключена. Неоплаченный заказ можно оплатить позже из истории; повторное нажатие безопасно.
-
-В админке оплаченный заказ проходит статусы «Новый» → «В обработке» → «Отправлен» → «Завершён». До отправки его можно отменить. Заказ с тестовой оплатой не требует возврата денег. Отправка обратной связи пока не реализована; начальные товары и отзывы тестовые.
-
-## Структура
-
-- `src/TempStore/Components` — страницы, layout и компоненты.
-- `src/TempStore/Styles` — исходные стили.
-- `src/TempStore/Services` — каталог, корзина и уведомления.
-- `src/TempStore/Data` — работа с PostgreSQL и начальное заполнение.
-- `src/TempStore/wwwroot` — изображения, шрифты, JavaScript и собранный CSS.
-- `tests/TempStore.Checks` — проверки каталога, корзины, аккаунтов и заказов.
-
-Источники фотографий товаров указаны в `src/TempStore/wwwroot/images/products/sources.json`. Лицензии шрифтов находятся рядом с файлами шрифтов в `src/TempStore/wwwroot/fonts`.
+Photo sources are recorded in `src/TempStore/wwwroot/images/products/sources.json`. Font licenses are stored beside the fonts in `src/TempStore/wwwroot/fonts`.
