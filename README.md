@@ -21,9 +21,11 @@ The image above is the existing homepage capture included in this repository. Fo
 | Order integrity | [Order endpoints](src/TempStore/Data/OrderEndpoints.cs), [order database](src/TempStore/Data/OrderDatabase.cs) | Server-side prices, order snapshots, duplicate submissions, and customer access. |
 | Verification | [Repository checks](tests/TempStore.Checks/Program.cs) | Local database test coverage; test commands and isolation requirements are below. |
 
-## Contribution and attribution
+## My contribution and attribution
 
-Nikita Vakhrushev's stated contribution covers product requirements, interface design, architecture, implementation review, and security/operations decisions, using AI-assisted development. This describes his engineering responsibility without claiming every source line as independently written. Product photos, fonts, and UI dependencies retain their respective attribution; image sources and font licenses are linked below.
+I define the product requirements, design the interface and architecture, review the implementation, and take responsibility for security and operational decisions. I actively use AI-assisted development.
+
+Product photos, fonts, and UI dependencies retain their respective attribution; image sources and font licenses are linked below.
 
 ## Stack and architecture
 
